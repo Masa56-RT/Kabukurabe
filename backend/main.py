@@ -1,3 +1,6 @@
+import os
+
+import psycopg
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -6,3 +9,46 @@ app = FastAPI()
 @app.get("/api/hello")
 def hello():
     return {"message": "Hello from FastAPI"}
+
+@app.get("/api/companies")
+def get_companies():
+    database_url = os.environ["DATABASE_URL"]
+
+    with psycopg.connect(database_url) as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT id, code, company_name
+                FROM companies
+                ORDER BY id
+            """)
+            rows = cur.fetchall()
+
+    return {
+        "companies": [
+            {
+                "id": row[0],
+                "code": row[1],
+                "companyName": row[2],
+            }
+            for row in rows
+        ]
+    }  
+
+@app.get("/api/db-ssl-check")
+def db_ssl_check():
+    database_url = os.environ["DATABASE_URL"]
+
+    with psycopg.connect(database_url) as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT ssl, version, cipher
+                FROM pg_stat_ssl
+                WHERE pid = pg_backend_pid()
+            """)
+            row = cur.fetchone()
+
+    return {
+        "ssl": row[0],
+        "version": row[1],
+        "cipher": row[2],
+    }
