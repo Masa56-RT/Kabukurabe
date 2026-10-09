@@ -2,9 +2,12 @@ import os
 
 import psycopg
 from fastapi import FastAPI
+from typing import Literal
+
+from routers.rankings import router as rankings_router
 
 app = FastAPI()
-
+app.include_router(rankings_router)
 
 @app.get("/api/hello")
 def hello():
