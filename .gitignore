@@ -18,8 +18,10 @@ lerna-debug.log*
 *.sln
 *.sw?
 
+# Node.js
+node_modules/
+
 # frontend
-frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
 frontend/*.local
@@ -37,3 +39,6 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
+
+# development seed data
+supabase/dev_seed.sql
