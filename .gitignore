@@ -39,3 +39,6 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
+
+# development seed data
+supabase/dev_seed.sql
