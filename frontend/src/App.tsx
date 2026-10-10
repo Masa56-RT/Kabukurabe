@@ -1,26 +1,19 @@
-import { useState, useEffect } from 'react'
+import { Navigate, Routes, Route } from "react-router";
+
+import Ranking from "./pages/Ranking";
+import AuthenticatedLayout from "./layouts/AuthenticatedLayout";
 
 function App() {
-  const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    const fetchdata = async () => {
-      try {
-        const response = await fetch('/api/hello')
-        if (!response.ok) {
-          throw new Error('データの取得に失敗しました。')
-        }
-        const data = await response.json()
-        setMessage(data.message)
-  
-      } catch (error) {
-        console.error('データの取得に失敗しました：', error)
-      }
-    }
-    fetchdata()
-  }, [])
-
-  return <h1>{message}</h1>
+  return (
+    <>
+      <Routes>
+        <Route path="/" element={<Navigate to="/ranking" replace />} />
+        <Route element={<AuthenticatedLayout />}>
+          <Route path="ranking" element={<Ranking />} />
+        </Route>
+      </Routes>
+    </>
+  );
 }
 
-export default App
+export default App;
