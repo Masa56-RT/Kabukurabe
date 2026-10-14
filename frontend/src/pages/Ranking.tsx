@@ -136,6 +136,22 @@ function Ranking() {
     });
   };
 
+  const pageNumbers = rankingData
+    ? [-2, -1, 0, 1, 2]
+        .map((offset) => rankingData.page + offset)
+        .filter((page) => page >= 1 && page <= rankingData.totalPages)
+    : [];
+
+  const handlePageChange = (page: number) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("sort", currentSort);
+      next.set("order", currentOrder);
+      next.set("page", String(page));
+      return next;
+    });
+  };
+
   if (isLoading) {
     return <p>読み込み中です...</p>;
   }
@@ -220,6 +236,59 @@ function Ranking() {
           {/* mapで回すのはここまで */}
         </table>
       </section>
+
+      {/* ページネーション */}
+      {rankingData && rankingData.totalPages > 0 && (
+        <nav
+          aria-label="ページ切り替え"
+          className="flex justify-center py-8 gap-2"
+        >
+          {rankingData && rankingData.page > 1 && (
+            <button
+              type="button"
+              className="w-8 h-8 rounded-lg hover:bg-textbg cursor-pointer"
+              onClick={() => handlePageChange(rankingData.page - 1)}
+              aria-label="前のページ"
+            >
+              &lt;
+            </button>
+          )}
+          {rankingData && rankingData.page - 3 > 0 && (
+            <span className="pt-1">&hellip;</span>
+          )}
+
+          {pageNumbers.map((page) => (
+            <button
+              key={page}
+              type="button"
+              className={`w-8 h-8 rounded-lg ${
+                page === rankingData.page
+                  ? "border border-line bg-textbg "
+                  : "cursor-pointer hover:bg-textbg"
+              }`}
+              onClick={() => handlePageChange(page)}
+              aria-current={page === rankingData.page ? "page" : undefined}
+              disabled={page === rankingData.page}
+            >
+              {page}
+            </button>
+          ))}
+
+          {rankingData && rankingData.page + 3 <= rankingData.totalPages && (
+            <span className="pt-1">&hellip;</span>
+          )}
+          {rankingData && rankingData.page < rankingData.totalPages && (
+            <button
+              type="button"
+              className="w-8 h-8 rounded-lg hover:bg-textbg cursor-pointer"
+              onClick={() => handlePageChange(rankingData.page + 1)}
+              aria-label="次のページ"
+            >
+              &gt;
+            </button>
+          )}
+        </nav>
+      )}
     </>
   );
 }
