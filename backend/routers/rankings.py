@@ -5,10 +5,11 @@ from typing import Literal
 import psycopg
 from psycopg import sql
 from fastapi import APIRouter, HTTPException, Query
+from schemas.rankings import RankingItem, RankingResponse
 
 router = APIRouter()
 
-@router.get("/api/v1/rankings")
+@router.get("/api/v1/rankings", response_model=RankingResponse,)
 def get_rankings(sort: Literal[
                     "total_score",
                     "profitability_score",
