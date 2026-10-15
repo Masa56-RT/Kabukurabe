@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import type { components } from "../types/api";
 import { authenticatedAPI } from "../lib/api";
+import { formatAsOfDate } from "../utils/date";
 
 type RankingResponse = components["schemas"]["RankingResponse"];
 type SortType =
@@ -43,10 +44,6 @@ const isSortType = (value: string | null): value is SortType => {
   );
 };
 
-const formatAsOfDate = (date: string): string => {
-  const [year, month, day] = date.split("-");
-  return `${year}年${Number(month)}月${Number(day)}日`;
-};
 
 function Ranking() {
   const [rankingData, setRankingData] = useState<RankingResponse | null>(null);

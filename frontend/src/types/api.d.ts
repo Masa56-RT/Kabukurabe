@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scatter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scatter */
+        get: operations["get_scatter_api_v1_scatter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hello": {
         parameters: {
             query?: never;
@@ -117,6 +134,32 @@ export interface components {
             /** Items */
             items: components["schemas"]["RankingItem"][];
         };
+        /** ScatterItem */
+        ScatterItem: {
+            /** Companyid */
+            companyId: number;
+            /** Code */
+            code: string;
+            /** Companyname */
+            companyName: string;
+            /** Profitabilityscore */
+            profitabilityScore: number;
+            /** Growthscore */
+            growthScore: number;
+            /** Safetyscore */
+            safetyScore: number;
+            /** Valuationscore */
+            valuationScore: number;
+            /** Industrytype */
+            industryType: string;
+        };
+        /** ScatterResponse */
+        ScatterResponse: {
+            /** Asofdate */
+            asOfDate: string | null;
+            /** Items */
+            items: components["schemas"]["ScatterItem"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -168,6 +211,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scatter_api_v1_scatter_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScatterResponse"];
                 };
             };
         };
