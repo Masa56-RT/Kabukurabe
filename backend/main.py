@@ -6,10 +6,12 @@ from typing import Literal
 
 from routers.rankings import router as rankings_router
 from routers.scatter import router as scatter_router
+from routers.comparison import router as comparison_router
 
 app = FastAPI()
 app.include_router(rankings_router)
 app.include_router(scatter_router)
+app.include_router(comparison_router)
 
 @app.get("/api/hello")
 def hello():
