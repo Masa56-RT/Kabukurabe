@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { authenticatedAPI } from "../lib/api";
 import type { components } from "../types/api";
@@ -13,6 +13,7 @@ import {
 } from "recharts";
 
 type CompareResponse = components["schemas"]["CompareResponse"];
+type CompareItem = components["schemas"]["CompareItem"];
 type RadarRow = {
   subject: string;
   [key: string]: string | number;
@@ -47,12 +48,24 @@ function Compare() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
+  const cacheRef = useRef<{
+    companies: Map<string, CompareItem>;
+    asOfDate: CompareResponse["asOfDate"];
+  }>({
+    companies: new Map(),
+    asOfDate: null,
+  });
 
   const codesParam = searchParams.getAll("codes");
 
+  const visibleCompanies =
+    compareData?.companies.filter((company) =>
+      codesParam.includes(company.code),
+    ) ?? [];
+
   const radarData = compareData
     ? scoreItems.map(({ key, label }) => {
-        const row = compareData.companies.reduce<RadarRow>(
+        const row = visibleCompanies.reduce<RadarRow>(
           (acc, company) => {
             acc[company.code] = company[key];
             return acc;
@@ -70,14 +83,46 @@ function Compare() {
     let isCancelled = false;
 
     const loadCompareData = async () => {
-      setIsLoading(true);
       setLoadError("");
 
       try {
-        const result = await getCompareData(codes);
+        if (codes.length > 3) {
+          throw new Error("比較する会社は3件までです。");
+        }
+
+        if (codes.length !== new Set(codes).size) {
+          throw new Error("同じ会社が選択されています。");
+        }
+
+        const cache = cacheRef.current;
+        const missingCodes = codes.filter((code) => !cache.companies.has(code));
+
+        if (missingCodes.length > 0) {
+          setIsLoading(true);
+          const result = await getCompareData(missingCodes);
+          if (isCancelled) return;
+
+          result.companies.forEach((company) => {
+            cache.companies.set(company.code, company);
+          });
+          cache.asOfDate = result.asOfDate;
+        }
 
         if (!isCancelled) {
-          setCompareData(result);
+          const companies = codes.map((code) => {
+            const company = cache.companies.get(code);
+
+            if (!company) {
+              throw new Error("比較データを取得できませんでした。");
+            }
+
+            return company;
+          });
+
+          setCompareData({
+            asOfDate: cache.asOfDate,
+            companies,
+          });
         }
       } catch (error: unknown) {
         if (!isCancelled) {
@@ -106,7 +151,8 @@ function Compare() {
       const next = new URLSearchParams(prev);
       next.delete("codes");
 
-      prev.getAll("codes")
+      prev
+        .getAll("codes")
         .filter((code) => code !== deselectCode)
         .forEach((code) => next.append("codes", code));
 
@@ -118,7 +164,7 @@ function Compare() {
     return <p>比較する会社を選択してください。</p>;
   }
 
-  if (isLoading) {
+  if (isLoading && !compareData) {
     return <p>読み込み中です...</p>;
   }
 
@@ -151,7 +197,7 @@ function Compare() {
                 <PolarRadiusAxis domain={[0, 100]} angle={90} />
 
                 {compareData &&
-                  compareData.companies.map((company, index) => (
+                  visibleCompanies.map((company, index) => (
                     <Radar
                       key={company.companyId}
                       name={company.companyName}
@@ -168,7 +214,7 @@ function Compare() {
         {/* 比較データ */}
         <section className="border border-line p-6 shrink-0">
           {compareData &&
-            compareData.companies.map((company, index) => (
+            visibleCompanies.map((company, index) => (
               <div
                 key={company.companyId}
                 className="flex flex-col gap-3 mb-10"

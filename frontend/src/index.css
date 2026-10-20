@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@theme {
+@theme static {
   --color-primary: #05B8D4;
   --color-text: #333333;
   --color-textbg: #E6FCFF;
