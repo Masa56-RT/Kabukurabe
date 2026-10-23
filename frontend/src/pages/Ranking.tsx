@@ -225,7 +225,7 @@ function Ranking() {
                   <td>
                     <button
                       type="button"
-                      onClick={() => compareContext?.addCode(item.code)}
+                      onClick={() => compareContext?.addCode(item.code, item.companyName)}
                       disabled={
                         !compareContext ||
                         compareContext.companies.length > 3 ||

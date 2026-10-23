@@ -196,7 +196,7 @@ const CompanyTooltip = ({
         </button>
         <button
           type="button"
-          onClick={() => compareContext?.addCode(item.code)}
+          onClick={() => compareContext?.addCode(item.code, item.companyName)}
           disabled={cannotAdd}
           className="enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60
             border border-line bg-textbg rounded-sm px-2 text-sm"

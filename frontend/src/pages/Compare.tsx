@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useContext } from "react";
 import { useSearchParams } from "react-router";
 import { authenticatedAPI } from "../lib/api";
 import type { components } from "../types/api";
@@ -11,6 +11,7 @@ import {
   PolarRadiusAxis,
   ResponsiveContainer,
 } from "recharts";
+import { CompareContext } from "../contexts/CompareContext";
 
 type CompareResponse = components["schemas"]["CompareResponse"];
 type CompareItem = components["schemas"]["CompareItem"];
@@ -34,8 +35,6 @@ const getCompareData = async (codes: string[]): Promise<CompareResponse> => {
   throw new Error(`比較データの取得に失敗しました（${response.status}）`);
 };
 
-const colorList = ["chart-red", "chart-blue", "chart-green"];
-
 const scoreItems = [
   { key: "profitabilityScore", label: "収益性" },
   { key: "growthScore", label: "成長性" },
@@ -55,6 +54,8 @@ function Compare() {
     companies: new Map(),
     asOfDate: null,
   });
+  const compareContext = useContext(CompareContext);
+  const syncCompanies = compareContext?.syncCompanies;
 
   const codesParam = searchParams.getAll("codes");
 
@@ -78,7 +79,10 @@ function Compare() {
 
   useEffect(() => {
     const codes = searchParams.getAll("codes");
-    if (codes.length === 0) return;
+    if (codes.length === 0) {
+      syncCompanies?.([]);
+      return;
+    }
 
     let isCancelled = false;
 
@@ -123,6 +127,13 @@ function Compare() {
             asOfDate: cache.asOfDate,
             companies,
           });
+
+          syncCompanies?.(
+            companies.map(({ code, companyName }) => ({
+              code,
+              companyName,
+            })),
+          );
         }
       } catch (error: unknown) {
         if (!isCancelled) {
@@ -144,9 +155,11 @@ function Compare() {
     return () => {
       isCancelled = true;
     };
-  }, [searchParams]);
+  }, [searchParams, syncCompanies]);
 
   const handleDeselect = (deselectCode: string) => {
+    compareContext?.removeCode(deselectCode);
+
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete("codes");
@@ -158,6 +171,14 @@ function Compare() {
 
       return next;
     });
+  };
+
+  const getCompanyColor = (code: string) => {
+    const color = compareContext?.companies.find(
+      (campany) => campany.code === code,
+    )?.color;
+
+    return color ? `var(--color-chart-${color})` : "#666666";
   };
 
   if (codesParam.length === 0) {
@@ -187,7 +208,7 @@ function Compare() {
       <div className="flex items-start gap-8">
         {/* レーダーチャート */}
         <section className="min-w-0 flex-1">
-          <div className="h-[calc(100dvh-84px)]">
+          <div className="h-[calc(100dvh-84px)] max-h-170">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarData}>
                 <PolarGrid />
@@ -197,13 +218,13 @@ function Compare() {
                 <PolarRadiusAxis domain={[0, 100]} angle={90} />
 
                 {compareData &&
-                  visibleCompanies.map((company, index) => (
+                  visibleCompanies.map((company) => (
                     <Radar
                       key={company.companyId}
                       name={company.companyName}
                       dataKey={company.code}
                       fill="none"
-                      stroke={`var(--color-${colorList[index]})`}
+                      stroke={getCompanyColor(company.code)}
                     />
                   ))}
               </RadarChart>
@@ -214,7 +235,7 @@ function Compare() {
         {/* 比較データ */}
         <section className="border border-line p-6 shrink-0">
           {compareData &&
-            visibleCompanies.map((company, index) => (
+            visibleCompanies.map((company) => (
               <div
                 key={company.companyId}
                 className="flex flex-col gap-3 mb-10"
@@ -222,7 +243,7 @@ function Compare() {
                 <div className="flex justify-start gap-3">
                   <h2
                     className="text-xl"
-                    style={{ color: `var(--color-${colorList[index]})` }}
+                    style={{ color: getCompanyColor(company.code) }}
                   >
                     {company.companyName}
                   </h2>
