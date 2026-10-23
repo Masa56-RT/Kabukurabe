@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import { useSearchParams } from "react-router";
 import type { components } from "../types/api";
 import { authenticatedAPI } from "../lib/api";
 import { formatAsOfDate } from "../utils/date";
+import { CompareContext } from "../contexts/CompareContext";
 
 type RankingResponse = components["schemas"]["RankingResponse"];
 type SortType =
@@ -44,12 +45,12 @@ const isSortType = (value: string | null): value is SortType => {
   );
 };
 
-
 function Ranking() {
   const [rankingData, setRankingData] = useState<RankingResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
+  const compareContext = useContext(CompareContext);
 
   const sortParam = searchParams.get("sort");
   const currentSort = isSortType(sortParam) ? sortParam : "total_score";
@@ -221,7 +222,23 @@ function Ranking() {
                   <td>{item.valuationScore}</td>
                   <td>{`${item.marketCap / 10 ** 8}億円`}</td>
                   <td>詳細</td>
-                  <td>比較に追加</td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => compareContext?.addCode(item.code, item.companyName)}
+                      disabled={
+                        !compareContext ||
+                        compareContext.companies.length > 3 ||
+                        compareContext.companies.some(
+                          (company) => company.code === item.code,
+                        )
+                      }
+                      className="enabled:cursor-pointer enabled:text-blue-700 enabled:underline
+                        disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
+                    >
+                      {compareContext?.companies.some(company => company.code === item.code) ? "追加済み" : "比較に追加"}
+                    </button>
+                  </td>
                 </tr>
               ))
             ) : (

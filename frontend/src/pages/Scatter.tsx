@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import { useSearchParams } from "react-router";
+import { CompareContext } from "../contexts/CompareContext";
 import type { components } from "../types/api";
 import { authenticatedAPI } from "../lib/api";
 import { formatAsOfDate } from "../utils/date";
@@ -48,6 +49,8 @@ const isAxisType = (value: string | null): value is AxisType => {
 type CompanyTooltipProps = TooltipContentProps & {
   xKey: AxisType;
   yKey: AxisType;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
 };
 
 const toAxisTypeJp: Record<AxisType, AxisTypeJp> = {
@@ -131,7 +134,11 @@ const CompanyTooltip = ({
   payload,
   xKey,
   yKey,
+  onMouseEnter,
+  onMouseLeave,
 }: CompanyTooltipProps) => {
+  const compareContext = useContext(CompareContext);
+
   if (!active || payload.length === 0) return null;
 
   const item = payload[0]?.payload as
@@ -140,13 +147,25 @@ const CompanyTooltip = ({
 
   if (!item) return null;
 
+  const isSelected =
+    compareContext?.companies.some((company) => company.code === item.code) ??
+    false;
+
+  const cannotAdd =
+    !compareContext || isSelected || compareContext.companies.length >= 3;
+
   return (
-    <div className="rounded-lg border border-line bg-white p-3 shadow-md">
+    <div
+      data-company-tooltip
+      className="rounded-lg border border-line bg-white p-3 shadow-md"
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
       <p className="mb-2 font-bold">
         {item.companyName}（{item.code}）
       </p>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm mb-2">
         {(Object.keys(toAxisTypeJp) as AxisType[]).map((key) => {
           const selected = key === xKey || key === yKey;
           const emphasis = selected ? "font-bold" : "text-gray-500";
@@ -166,6 +185,25 @@ const CompanyTooltip = ({
           );
         })}
       </dl>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="px-2 border border-line rounded-sm text-sm bg-textbg cursor-pointer
+            disabled:cursor-not-allowed"
+          disabled
+        >
+          詳細
+        </button>
+        <button
+          type="button"
+          onClick={() => compareContext?.addCode(item.code, item.companyName)}
+          disabled={cannotAdd}
+          className="enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60
+            border border-line bg-textbg rounded-sm px-2 text-sm"
+        >
+          {isSelected ? "追加済み" : "比較へ追加"}
+        </button>
+      </div>
     </div>
   );
 };
@@ -175,6 +213,8 @@ function Scatter() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const xParam = searchParams.get("x");
   const currentX = isAxisType(xParam) ? xParam : "profitabilityScore";
@@ -230,6 +270,32 @@ function Scatter() {
       isCancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        e.target instanceof Element &&
+        e.target.closest("[data-company-tooltip]")
+      ) {
+        return;
+      }
+      setIsTooltipOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        clearTimeout(closeTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleAxisChange = (axis: "x" | "y", value: string) => {
     if (!isAxisType(value)) return;
@@ -289,6 +355,27 @@ function Scatter() {
     group.industries.every((industry) => selectedCodes.includes(industry.code)),
   );
 
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const openTooltip = () => {
+    cancelClose();
+    setIsTooltipOpen(true);
+  };
+
+  const scheduleClose = () => {
+    cancelClose();
+
+    closeTimerRef.current = setTimeout(() => {
+      setIsTooltipOpen(false);
+      closeTimerRef.current = null;
+    }, 300);
+  };
+
   if (isLoading) {
     return <p>読み込み中です...</p>;
   }
@@ -321,9 +408,7 @@ function Scatter() {
                 onChange={(e) => handleAxisChange("x", e.target.value)}
                 value={currentX}
               >
-                <option value="profitabilityScore">
-                  収益性
-                </option>
+                <option value="profitabilityScore">収益性</option>
                 <option value="growthScore">成長性</option>
                 <option value="safetyScore">安全性</option>
                 <option value="valuationScore">割安性</option>
@@ -338,9 +423,7 @@ function Scatter() {
                 value={currentY}
               >
                 <option value="profitabilityScore">収益性</option>
-                <option value="growthScore">
-                  成長性
-                </option>
+                <option value="growthScore">成長性</option>
                 <option value="safetyScore">安全性</option>
                 <option value="valuationScore">割安性</option>
               </select>
@@ -388,13 +471,20 @@ function Scatter() {
                       {...props}
                       xKey={currentX}
                       yKey={currentY}
+                      onMouseEnter={openTooltip}
+                      onMouseLeave={scheduleClose}
                     />
                   )}
                   cursor={{ strokeDasharray: "3 3" }}
                   isAnimationActive={false}
+                  active={isTooltipOpen}
+                  trigger="hover"
+                  wrapperStyle={{ pointerEvents: "auto" }}
                 />
 
                 <RechartsScatter
+                  onMouseEnter={openTooltip}
+                  onMouseLeave={scheduleClose}
                   data={visibleItems}
                   shape={IndustryPoint}
                   animationMatchBy={matchByDataKey("companyId")}
