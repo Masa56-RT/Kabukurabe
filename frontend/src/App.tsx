@@ -4,6 +4,7 @@ import Ranking from "./pages/Ranking";
 import AuthenticatedLayout from "./layouts/AuthenticatedLayout";
 import Scatter from "./pages/Scatter";
 import Compare from "./pages/Compare";
+import Financials from "./pages/Financials";
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
           <Route path="ranking" element={<Ranking />} />
           <Route path="scatter" element={<Scatter />} />
           <Route path="compare" element={<Compare />} />
+          <Route path="financials" element={<Financials />} />
         </Route>
       </Routes>
     </>
