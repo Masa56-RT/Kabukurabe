@@ -16,6 +16,7 @@ function App() {
           <Route path="scatter" element={<Scatter />} />
           <Route path="compare" element={<Compare />} />
           <Route path="financials" element={<Financials />} />
+          <Route path="financials/:code" element={<Financials />} />
         </Route>
       </Routes>
     </>
