@@ -63,23 +63,29 @@ def get_company_financials(code: str,
     with psycopg.connect(database_url) as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                    SELECT c.id, f.fiscal_year, f.fiscal_year_end_date, c.code, c.company_name, c.industry_type,
-                    m.market_cap, f.roe, f.operating_margin, f.revenue, f.revenue_growth_rate, f.operating_profit,
-                    f.operating_profit_growth_rate, f.equity_ratio, m.per, m.pbr, m.as_of_date, m.close_price,
-                    (SELECT MAX(f2.fiscal_year) FROM financial_data AS f2 WHERE f2.company_id = c.id) AS latest_fiscal_year
-                    FROM financial_data AS f INNER JOIN companies AS c ON c.id = f.company_id 
-                    LEFT JOIN market_data AS m ON m.company_id = f.company_id WHERE c.code = %s 
-                    AND f.fiscal_year = COALESCE(%s, f.fiscal_year) ORDER BY f.fiscal_year DESC LIMIT 1;
+                SELECT c.id, f.fiscal_year, f.fiscal_year_end_date, c.code, c.company_name, c.industry_type,
+                m.market_cap, f.roe, f.operating_margin, f.revenue, f.revenue_growth_rate, f.operating_profit,
+                f.operating_profit_growth_rate, f.equity_ratio, m.per, m.pbr, m.as_of_date, m.close_price,
+                (SELECT MAX(f2.fiscal_year) FROM financial_data AS f2 WHERE f2.company_id = c.id) AS latest_fiscal_year
+                FROM financial_data AS f INNER JOIN companies AS c ON c.id = f.company_id 
+                LEFT JOIN market_data AS m ON m.company_id = f.company_id WHERE c.code = %s 
+                AND f.fiscal_year = COALESCE(%s, f.fiscal_year) ORDER BY f.fiscal_year DESC LIMIT 1;
             """, (code, fiscal_year))
             row = cur.fetchone()
 
-    if row is None:
-        raise HTTPException(
-            status_code = 404,
-            detail="指定された企業・年度の財務データが見つかりません。"
-        )
+            if row is None:
+                raise HTTPException(
+                    status_code = 404,
+                    detail="指定された企業・年度の財務データが見つかりません。"
+                )
+            
+            is_latest = row[1] == row[18]
 
-    is_latest = row[1] == row[18]
+            cur.execute("""
+                SELECT fiscal_year FROM financial_data WHERE company_id = %s ORDER BY fiscal_year DESC;
+            """, (row[0],))
+            rows = cur.fetchall()
+
 
     return {
         "companyId": row[0],
@@ -99,5 +105,6 @@ def get_company_financials(code: str,
         "per": row[14] if is_latest else None,
         "pbr": row[15] if is_latest else None,
         "asOfDate": row[16],
-        "closePrice": row[17]
+        "closePrice": row[17],
+        "availableFiscalYears": [row[0] for row in rows]
     }

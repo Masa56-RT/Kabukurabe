@@ -31,5 +31,6 @@ class CompanyFinancialsResponse(BaseModel):
     pbr: float | None
     asOfDate: date | None
     closePrice: float | None
+    availableFiscalYears: list[int]
 
 
