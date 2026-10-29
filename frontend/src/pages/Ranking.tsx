@@ -228,7 +228,7 @@ function Ranking() {
                       onClick={() => compareContext?.addCode(item.code, item.companyName)}
                       disabled={
                         !compareContext ||
-                        compareContext.companies.length > 3 ||
+                        compareContext.companies.length >= 3 ||
                         compareContext.companies.some(
                           (company) => company.code === item.code,
                         )
