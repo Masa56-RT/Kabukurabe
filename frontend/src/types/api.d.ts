@@ -201,6 +201,8 @@ export interface components {
             asOfDate: string | null;
             /** Closeprice */
             closePrice: number | null;
+            /** Availablefiscalyears */
+            availableFiscalYears: number[];
         };
         /** CompareItem */
         CompareItem: {

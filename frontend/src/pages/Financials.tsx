@@ -1,8 +1,16 @@
-import { useState, useRef, useEffect, type SubmitEvent } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  type SubmitEvent,
+  type ChangeEvent,
+  useContext,
+} from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router";
 import type { components } from "../types/api";
 import { authenticatedAPI } from "../lib/api";
 import { formatAsOfDate } from "../utils/date";
+import { CompareContext } from "../contexts/CompareContext";
 
 type CompaniesSearchResponse = components["schemas"]["CompaniesSearchResponse"];
 type CompanyFinancialResponse =
@@ -68,8 +76,9 @@ function Financials() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const { code } = useParams<{ code: string }>();
-  const [yearSearchParams] = useSearchParams();
+  const [yearSearchParams, setYearSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const compareContext = useContext(CompareContext);
 
   const fiscalYear = yearSearchParams.get("fiscal_year");
 
@@ -192,15 +201,24 @@ function Financials() {
     navigate(`/financials/${encodeURIComponent(selectedCode)}`);
   };
 
+  const handleChangeYear = (e: ChangeEvent<HTMLSelectElement>) => {
+    const year = e.target.value;
+    if (year === "") return;
+
+    setYearSearchParams({ fiscal_year: year });
+  };
+
   return (
     <>
-      <h1 className="mb-6">財務データ確認</h1>
+      <h1 className="py-6">財務データ確認</h1>
       {/* 検索ウィンドウ */}
-      <form className="flex gap-2 mb-10 text-xl" onSubmit={handleSubmit}>
+      <form className="flex gap-2 mb-6 text-xl" onSubmit={handleSubmit}>
         <input
           type="search"
           className="w-60 px-2 py-1 border border-line rounded-sm"
-          onChange={(e) => setFormData(e.target.value)}
+          onChange={(e) => {
+            setFormData(e.target.value);
+          }}
           value={formData}
           maxLength={20}
         />
@@ -223,26 +241,58 @@ function Financials() {
         <p role="alert">{loadError}</p>
       ) : financialData ? (
         <section>
-          <div className="flex items-center mb-10 gap-2">
+          <div className="flex items-center gap-2 mb-6">
             <div className="flex items-center gap-2 text-xl">
-              <label htmlFor="fiscalYear">会計年度：</label>
+              <label htmlFor="fiscalYear">表示する会計年度：</label>
               <select
                 id="fiscalYear"
-                className="w-35 px-2 py-1 border border-line rounded-sm"
+                className="w-35 px-2 py-1 border border-line rounded-sm cursor-pointer
+                  disabled:cursor-not-allowed disabled:opacity-60"
+                value={financialData.fiscalYear}
+                onChange={handleChangeYear}
+                disabled={isSearching || isLoading}
               >
-                <option value="">指定なし</option>
+                {financialData.availableFiscalYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
               </select>
             </div>
-            <span>
-              （会計年度末日：
-              {financialData && formatAsOfDate(financialData.fiscalYearEndDate)}
-              ）
+            <span className="text-sm">
+              （現在表示している企業の会計年度を切り替えます）
             </span>
           </div>
 
           <h2 className="text-xl mb-4">銘柄情報</h2>
           <ul className="mb-4 pl-4 grid grid-cols-2 gap-4 [&_li]:before:content-['•'] [&_li]:before:mr-3 [&_li]:before:text-lg">
-            <li className="">銘柄名：{financialData.companyName}</li>
+            <li className="">
+              銘柄名：{financialData.companyName}
+              <button
+                type="button"
+                className="px-2 py-1 ml-2 rounded-sm border border-line bg-textbg
+              disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
+                onClick={() =>
+                  compareContext?.addCode(
+                    financialData.code,
+                    financialData.companyName,
+                  )
+                }
+                disabled={
+                  !compareContext ||
+                  compareContext.companies.length >= 3 ||
+                  compareContext.companies.some(
+                    (company) => company.code === financialData.code,
+                  )
+                }
+              >
+                {compareContext?.companies.some(
+                  (company) => company.code === financialData.code,
+                )
+                  ? "追加済み"
+                  : "比較へ追加"}
+              </button>
+            </li>
             <li>証券コード：{financialData.code}</li>
             <li>業種名：{financialData.industryType}</li>
             <li>
@@ -251,6 +301,10 @@ function Financials() {
                 ? `${(financialData.marketCap / 10 ** 8).toLocaleString()}
               億円`
                 : "データなし"}
+            </li>
+            <li>
+              会計年度末日：
+              {financialData && formatAsOfDate(financialData.fiscalYearEndDate)}
             </li>
           </ul>
 
@@ -333,11 +387,16 @@ function Financials() {
         <button
           type="button"
           className="pt-2 pr-4 self-end cursor-pointer"
-          onClick={() => searchResultRef.current?.close()}
+          onClick={() => {
+            searchResultRef.current?.close();
+          }}
         >
           ×
         </button>
         <h2 className="text-2xl mt-4 mb-8">検索結果</h2>
+        {searchData?.hasMore && (
+          <p>該当件数が上限を超えています。検索条件を絞ってください。</p>
+        )}
         <div className="w-3/5 h-3/4 min-h-0 overflow-y-auto border border-line">
           <ul>
             {searchData?.companies.map((company) => (
