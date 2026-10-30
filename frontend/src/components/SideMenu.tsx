@@ -83,6 +83,16 @@ function SideMenu() {
             ))}
           </ul>
         </li>
+        <li>
+          <NavLink
+            to={"/financials"}
+            className={({ isActive }) =>
+              `block px-2 py-1 text-xl ${isActive ? "bg-textbg" : ""}`
+            }
+          >
+            財務データ確認
+          </NavLink>
+        </li>
       </ul>
     </>
   );
