@@ -5,6 +5,7 @@ import AuthenticatedLayout from "./layouts/AuthenticatedLayout";
 import Scatter from "./pages/Scatter";
 import Compare from "./pages/Compare";
 import Financials from "./pages/Financials";
+import UserCreate from "./pages/UserCreate";
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
           <Route path="compare" element={<Compare />} />
           <Route path="financials" element={<Financials />} />
           <Route path="financials/:code" element={<Financials />} />
+          <Route path="admin/users" element={<UserCreate />} />
         </Route>
       </Routes>
     </>
