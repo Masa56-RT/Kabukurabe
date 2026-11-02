@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect, type SubmitEvent } from "react";
+import { useBlocker } from "react-router";
+import { authenticatedAPI } from "../lib/api";
 
 type Role = "general" | "admin";
 type UserCreateFormData = {
@@ -13,12 +15,91 @@ function UserCreate() {
     userName: "",
     email: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [submitSuccess, setSubmitSuccess] = useState("");
+
+  // blockerはisSubmittingがtrueの時だけ有効
+  const blocker = useBlocker(isSubmitting);
+  // blockerでアプリ内のリンクや履歴による移動をブロック
+  useEffect(() => {
+    if (!isSubmitting && blocker.state === "blocked") {
+      blocker.reset();
+    }
+  }, [isSubmitting, blocker]);
+
+  // 再読み込み、閉じるボタン、別サイトへの移動前に確認を表示
+  useEffect(() => {
+    if (!isSubmitting) return
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
+
+    window.addEventListener("beforeunload", handleBeforeUnload)
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload)
+    }
+  }, [isSubmitting])
+
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setSubmitError("");
+    setSubmitSuccess("");
+
+    const userName = formData.userName.trim();
+    const email = formData.email.trim();
+    if (userName === "") {
+      setSubmitError("ユーザー名を入力してください。");
+      return;
+    }
+    setIsSubmitting(true);
+
+    const createUser = async () => {
+      try {
+        const { data, response } = await authenticatedAPI.POST(
+          "/api/v1/users",
+          {
+            body: {
+              role: formData.role,
+              userName,
+              email,
+            },
+          },
+        );
+
+        if (data !== undefined && data.status === "succeeded") {
+          setSubmitSuccess(
+            `${data.userName}さんを登録しました。招待メールを確認してください。`,
+          );
+          return;
+        }
+
+        throw new Error(`ユーザー登録に失敗しました。${response.status}`);
+      } catch (error: unknown) {
+        setSubmitError(
+          error instanceof Error
+            ? error.message
+            : "ユーザー登録で予期せぬエラーが発生しました。",
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
+
+    createUser();
+  };
 
   return (
     <>
       <div className="flex flex-col">
         <h1 className="text-3xl mt-30 mb-12 mx-auto">ユーザー登録</h1>
-        <form className="mx-auto max-w-120 w-full flex flex-col gap-15">
+        <form
+          className="mx-auto max-w-120 w-full flex flex-col gap-15"
+          onSubmit={handleSubmit}
+        >
           <fieldset>
             <legend className="text-xs">ロール:</legend>
             <div className="flex gap-12">
@@ -82,6 +163,7 @@ function UserCreate() {
                   userName: e.target.value,
                 }))
               }
+              required
             />
           </div>
 
@@ -99,14 +181,24 @@ function UserCreate() {
                   email: e.target.value,
                 }))
               }
+              required
             />
           </div>
           <button
-            type="button"
-            className="px-8 py-2 my-8 self-center text-xl text-white bg-primary rounded-sm hover:opacity-60 cursor-pointer"
+            type="submit"
+            className="px-8 py-2 my-8 self-center text-xl text-white bg-primary
+              rounded-sm hover:opacity-60 cursor-pointer"
+            disabled={isSubmitting}
           >
-            登録
+            {isSubmitting ? "登録中..." : "登録"}
           </button>
+          {isSubmitting && (
+            <p role="status">
+              登録中です。完了するまでこの画面でお待ちください。
+            </p>
+          )}
+          {submitSuccess && <p role="status">{submitSuccess}</p>}
+          {submitError && <p role="alert">{submitError}</p>}
         </form>
       </div>
     </>
