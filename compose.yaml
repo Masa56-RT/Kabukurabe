@@ -18,3 +18,4 @@ services:
       - ./backend:/app
     env_file:
       - ./backend/.env
+      - ${HOME}/.aws/kabukurabe-dev.env
