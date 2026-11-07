@@ -1,0 +1,11 @@
+from typing import Literal
+from pydantic import BaseModel, EmailStr, Field
+
+
+class LoginRequestBody(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1)
+
+
+class LoginResponse(BaseModel):
+    status: Literal["authenticated", "new_password_required"]
