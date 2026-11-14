@@ -9,3 +9,11 @@ class LoginRequestBody(BaseModel):
 
 class LoginResponse(BaseModel):
     status: Literal["authenticated", "new_password_required"]
+
+
+class ChangeInitialPasswordRequestBody(BaseModel):
+    password: str
+
+
+class ChangeInitialPasswordResponse(BaseModel):
+    status: Literal["authenticated"]

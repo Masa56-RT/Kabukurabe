@@ -3,3 +3,5 @@ uvicorn[standard]
 psycopg[binary]
 pydantic[email]
 boto3
+PyJWT[crypto]
+cryptography
