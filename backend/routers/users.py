@@ -1,6 +1,6 @@
 import os
 import logging
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from schemas.users import CreateUserResponse, CreateUserRequestBody
 import psycopg
 import boto3
@@ -11,13 +11,17 @@ from botocore.exceptions import (
     BotoCoreError,
     ClientError
 )
+from dependencies.auth import require_admin
 
 router = APIRouter()
-client = boto3.client("cognito-idp")
 logger = logging.getLogger(__name__)
+client = boto3.client("cognito-idp")
 
 @router.post("/api/v1/users", response_model=CreateUserResponse)
-def create_users(body: CreateUserRequestBody):
+def create_users(
+    body: CreateUserRequestBody,
+    admin_user_id: int = Depends(require_admin)
+    ):
 
     try:
         response = client.admin_create_user(
@@ -77,9 +81,9 @@ def create_users(body: CreateUserRequestBody):
                 """, (cognito_sub, user_name, role, admin_user_id))
 
     except psycopg.IntegrityError:
-        # 制約違反でDB登録に失敗した場合は、整合性を合わせるためCognitoも削除する
-        logger.exception("DBへのユーザー登録に失敗しました")
+        logger.exception("DBへのユーザー登録に失敗しました。")
 
+        # 制約違反でDB登録に失敗した場合は、整合性を合わせるためCognitoも削除する
         try:
             client.admin_delete_user(
                 UserPoolId=os.environ["COGNITO_USER_POOL_ID"],
