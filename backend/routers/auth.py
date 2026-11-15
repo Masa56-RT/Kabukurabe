@@ -17,6 +17,7 @@ from schemas.auth import (
     LoginResponse, 
     ChangeInitialPasswordRequestBody,
     ChangeInitialPasswordResponse,
+    LogoutResponse,
 )
 from botocore.exceptions import (
     ConnectTimeoutError,
@@ -605,3 +606,37 @@ def change_password_initial(
             status_code=502,
             detail="認証処理に失敗しました。",
         )
+
+
+@router.post("/api/v1/auth/logout", response_model=LogoutResponse)
+def logout(
+    res: Response,
+    session_id: str | None = Cookie(default=None),
+):
+    if session_id is not None:
+        session_id_hash = hashlib.sha256(
+            session_id.encode("utf-8")
+        ).hexdigest()
+
+        database_url = os.environ["DATABASE_URL"]
+
+        try:
+            with psycopg.connect(database_url) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        DELETE FROM user_sessions WHERE session_id_hash = %s;
+                    """, (session_id_hash,))
+
+        except psycopg.Error:
+            logger.exception("user_sessionsからのセッション削除に失敗しました。")
+            raise HTTPException(
+                status_code=500,
+                detail="セッションの削除に失敗しました。"
+            )
+    
+    res.delete_cookie(key="auth_challenge_id")
+    res.delete_cookie(key="session_id")
+
+    return {
+        "status": "logged_out"
+    }

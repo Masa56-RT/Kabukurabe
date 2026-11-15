@@ -17,3 +17,7 @@ class ChangeInitialPasswordRequestBody(BaseModel):
 
 class ChangeInitialPasswordResponse(BaseModel):
     status: Literal["authenticated"]
+
+
+class LogoutResponse(BaseModel):
+    status: Literal["logged_out"]
