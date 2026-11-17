@@ -1,7 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 
-import logo from "../assets/kabukurabe_logotitle.png";
 import { authenticatedAPI } from "../lib/api";
 
 type LoginFormData = {
@@ -69,64 +68,60 @@ function Login() {
   };
 
   return (
-    <div className="flex max-w-360 mx-auto min-h-dvh px-8">
-      <section className="flex w-1/2 items-center justify-center p-8">
-        <img src={logo} alt="株くらべ" className="w-full max-w-lg h-auto" />
-      </section>
-      <section className="flex w-1/2 items-center justify-center p-8">
-        <div className="w-full max-w-md">
-          <h1 className="text-center mb-20 text-3xl">ログイン</h1>
-          <form className="flex flex-col gap-14" onSubmit={handleSubmit}>
-            <div>
-              <label className="text-xs" htmlFor="email">
-                メールアドレス：
-              </label>
-              <input
-                type="email"
-                id="email"
-                className="p-2 border border-line w-full rounded-sm bg-textbg"
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    email: e.target.value,
-                  }))
-                }
-                value={formData.email}
-                disabled={isSubmitting}
-              />
-            </div>
-            <div>
-              <label className="text-xs" htmlFor="password">
-                パスワード：
-              </label>
-              <input
-                type="password"
-                id="password"
-                className="p-2 border border-line w-full rounded-sm bg-textbg"
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    password: e.target.value,
-                  }))
-                }
-                value={formData.password}
-                disabled={isSubmitting}
-              />
-            </div>
-            <button
-              type="submit"
-              className="px-8 py-2 my-8 self-center text-xl text-white bg-primary
-                    rounded-sm hover:opacity-60 cursor-pointer"
+    <section className="flex w-full items-center justify-center p-8">
+      <div className="w-full max-w-md">
+        <h1 className="text-center mb-20 text-3xl">ログイン</h1>
+        <form className="flex flex-col gap-14" onSubmit={handleSubmit}>
+          <div>
+            <label className="text-xs" htmlFor="email">
+              メールアドレス：
+            </label>
+            <input
+              type="email"
+              id="email"
+              className="p-2 border border-line w-full rounded-sm bg-textbg"
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  email: e.target.value,
+                }))
+              }
+              value={formData.email}
               disabled={isSubmitting}
-            >
-              {isSubmitting ? "ログイン中..." : "ログイン"}
-            </button>
-            {formError && <p role="alert">{formError}</p>}
-            {submitError && <p role="alert">{submitError}</p>}
-          </form>
-        </div>
-      </section>
-    </div>
+              required
+            />
+          </div>
+          <div>
+            <label className="text-xs" htmlFor="password">
+              パスワード：
+            </label>
+            <input
+              type="password"
+              id="password"
+              className="p-2 border border-line w-full rounded-sm bg-textbg"
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  password: e.target.value,
+                }))
+              }
+              value={formData.password}
+              disabled={isSubmitting}
+            />
+          </div>
+          <button
+            type="submit"
+            className="px-8 py-2 my-8 self-center text-xl text-white bg-primary
+                    rounded-sm hover:opacity-60 cursor-pointer"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "ログイン中..." : "ログイン"}
+          </button>
+          {formError && <p role="alert">{formError}</p>}
+          {submitError && <p role="alert">{submitError}</p>}
+        </form>
+      </div>
+    </section>
   );
 }
 

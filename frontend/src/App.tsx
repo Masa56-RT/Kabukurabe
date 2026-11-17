@@ -13,12 +13,20 @@ import Compare from "./pages/Compare";
 import Financials from "./pages/Financials";
 import UserCreate from "./pages/UserCreate";
 import Login from "./pages/Login";
+import PasswordChange from "./pages/PasswordChange";
+import PublicLayout from "./layouts/PublicLayout";
 
 // routerは再レンダリングで作り直さないよう関数の外へ置く
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
-      <Route path="/login" element={<Login />} />
+      <Route element={<PublicLayout />}>
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="password/initial"
+          element={<PasswordChange mode="initial" />}
+        />
+      </Route>
       <Route path="/" element={<Navigate to="/ranking" replace />} />
       <Route element={<AuthenticatedLayout />}>
         <Route path="ranking" element={<Ranking />} />
@@ -27,6 +35,10 @@ const router = createBrowserRouter(
         <Route path="financials" element={<Financials />} />
         <Route path="financials/:code" element={<Financials />} />
         <Route path="admin/users" element={<UserCreate />} />
+        <Route
+          path="password/change"
+          element={<PasswordChange mode="normal" />}
+        />
       </Route>
     </>,
   ),
