@@ -12,7 +12,7 @@ class LoginResponse(BaseModel):
 
 
 class ChangeInitialPasswordRequestBody(BaseModel):
-    password: str
+    password: str = Field(min_length=1)
 
 
 class ChangeInitialPasswordResponse(BaseModel):
