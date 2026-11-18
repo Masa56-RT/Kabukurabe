@@ -26,7 +26,7 @@ def get_current_user(
         with psycopg.connect(database_url) as conn:
             with conn.cursor() as cur:
                 cur.execute("""
-                    SELECT u.id, u.role FROM public.user_sessions AS s 
+                    SELECT u.id, u.role, u.user_name FROM public.user_sessions AS s 
                     INNER JOIN public.users AS u ON u.id = s.user_id
                     WHERE s.session_id_hash = %s 
                     AND s.expires_at > CURRENT_TIMESTAMP;
@@ -49,7 +49,8 @@ def get_current_user(
 
     return {
         "id": row[0],
-        "role": row[1]
+        "role": row[1],
+        "userName": row[2]
     }
 
 

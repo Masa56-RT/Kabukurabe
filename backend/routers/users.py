@@ -1,7 +1,7 @@
 import os
 import logging
 from fastapi import APIRouter, HTTPException, Depends
-from schemas.users import CreateUserResponse, CreateUserRequestBody
+from schemas.users import CreateUserResponse, CreateUserRequestBody, CurrentUserResponse
 import psycopg
 import boto3
 from botocore.exceptions import (
@@ -11,7 +11,7 @@ from botocore.exceptions import (
     BotoCoreError,
     ClientError
 )
-from dependencies.auth import require_admin
+from dependencies.auth import require_admin, get_current_user
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -117,3 +117,9 @@ def create_users(
         "status": "succeeded",
         "userName": user_name
     }
+
+@router.get("/api/v1/me", response_model=CurrentUserResponse)
+def get_me(
+    current_user: dict = Depends(get_current_user)
+):
+    return current_user
