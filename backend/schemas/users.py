@@ -11,3 +11,8 @@ class CreateUserRequestBody(BaseModel):
 class CreateUserResponse(BaseModel):
     status: str
     userName: str
+
+class CurrentUserResponse(BaseModel):
+    id: int
+    role: Literal["admin", "general"]
+    userName: str
