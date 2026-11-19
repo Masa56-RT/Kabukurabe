@@ -1,23 +1,22 @@
 import os
-import base64
 import hashlib
-import hmac
 from datetime import datetime, timedelta, timezone
 import logging
 import secrets
-import uuid
 from functools import lru_cache
 from typing import Literal
 
 import psycopg
 import boto3
-from fastapi import APIRouter, HTTPException, Response, Cookie
+from fastapi import APIRouter, HTTPException, Response, Cookie, Depends
 from schemas.auth import (
     LoginRequestBody, 
     LoginResponse, 
     ChangeInitialPasswordRequestBody,
     ChangeInitialPasswordResponse,
     LogoutResponse,
+    ChangePasswordResponse,
+    ChangePasswordRequestBody,
 )
 from botocore.exceptions import (
     ConnectTimeoutError,
@@ -28,77 +27,14 @@ from botocore.exceptions import (
 import jwt
 from jwt import PyJWKClient
 from utils.token_crypto import encrypt_token
+from utils.cognito import calculate_secret_hash
+from utils.cognito_tokens import verify_cognito_token
+from dependencies.auth import get_current_user
+
 
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
-
-
-def calculate_secret_hash(
-    username: str,
-    client_id: str,
-    client_secret: str,
-) -> str:
-    message = (username + client_id).encode("utf-8")
-    key = client_secret.encode("utf-8")
-
-    digest = hmac.new(
-        key,
-        message,
-        digestmod=hashlib.sha256,
-    ).digest()
-
-    return base64.b64encode(digest).decode("utf-8")
-
-@lru_cache(maxsize=1)
-def get_jwks_client() -> PyJWKClient:
-    region = os.environ["AWS_DEFAULT_REGION"]
-    pool_id = os.environ["COGNITO_USER_POOL_ID"]
-    issuer = f"https://cognito-idp.{region}.amazonaws.com/{pool_id}"
-
-    return PyJWKClient(
-        f"{issuer}/.well-known/jwks.json",
-        timeout=5,
-    )
-
-def verify_cognito_token(
-    token: str,
-    token_use: Literal["id", "access"]
-) -> dict:
-    region = os.environ["AWS_DEFAULT_REGION"]
-    pool_id = os.environ["COGNITO_USER_POOL_ID"]
-    client_id = os.environ["COGNITO_CLIENT_ID"]
-    issuer = f"https://cognito-idp.{region}.amazonaws.com/{pool_id}"
-
-    signing_key = get_jwks_client().get_signing_key_from_jwt(token)
-
-    client_claim = "aud" if token_use == "id" else "client_id"
-
-    claims = jwt.decode(
-        token,
-        signing_key.key,
-        algorithms=["RS256"],
-        issuer=issuer,
-        audience=client_id if token_use == "id" else None,
-        options={
-            "verify_aud": token_use == "id",
-            "require": [
-                "exp",
-                "iss",
-                "sub",
-                "token_use",
-                client_claim,
-            ],
-        },
-    )
-
-    if claims["token_use"] != token_use:
-        raise jwt.InvalidTokenError("トークンの用途が一致しません。")
-
-    if token_use == "access" and claims["client_id"] != client_id:
-        raise jwt.InvalidTokenError("クライアントIDが一致しません。")
-
-    return claims
 
 
 @router.post("/api/v1/auth/login", response_model=LoginResponse)
@@ -640,3 +576,12 @@ def logout(
     return {
         "status": "logged_out"
     }
+
+@router.post("/api/v1/auth/password/normal", response_model=ChangePasswordResponse)
+def change_password_normal(
+    body: ChangePasswordRequestBody,
+    current_user: dict = Depends(get_current_user)
+):
+    client = boto3.client("cognito-idp")
+    database_url = os.environ["DATABASE_URL"]
+

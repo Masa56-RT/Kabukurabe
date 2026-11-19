@@ -21,3 +21,12 @@ class ChangeInitialPasswordResponse(BaseModel):
 
 class LogoutResponse(BaseModel):
     status: Literal["logged_out"]
+
+
+class ChangePasswordResponse(BaseModel):
+    status: Literal["succeeded"]
+
+
+class ChangePasswordRequestBody(BaseModel):
+    currentPassword: str
+    newPassword: str
