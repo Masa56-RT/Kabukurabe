@@ -1,12 +1,17 @@
 import os
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Depends
 from schemas.financials import CompaniesSearchResponse, CompanyFinancialsResponse
 import psycopg
+from dependencies.auth import get_current_user
 
 router = APIRouter()
 
-@router.get("/api/v1/companies", response_model=CompaniesSearchResponse)
+@router.get(
+    "/api/v1/companies", 
+    response_model=CompaniesSearchResponse,
+    dependencies=[Depends(get_current_user)]
+)
 def get_search_companies(
     query: str = Query(min_length=1, max_length=20)
     ):
@@ -53,7 +58,11 @@ def get_search_companies(
         ]
     }
 
-@router.get("/api/v1/companies/{code}/financials", response_model=CompanyFinancialsResponse)
+@router.get(
+    "/api/v1/companies/{code}/financials", 
+    response_model=CompanyFinancialsResponse,
+    dependencies=[Depends(get_current_user)]
+)
 def get_company_financials(code: str,
                            fiscal_year: int | None = Query(default=None, ge=1000, le=9999)):
     database_url = os.environ["DATABASE_URL"]

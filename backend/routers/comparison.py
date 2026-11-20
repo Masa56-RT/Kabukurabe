@@ -1,12 +1,17 @@
 import os
 
 import psycopg
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, Query, HTTPException, Depends
 from schemas.comparison import CompareResponse
+from dependencies.auth import get_current_user
 
 router = APIRouter()
 
-@router.get("/api/v1/comparison",response_model=CompareResponse)
+@router.get(
+    "/api/v1/comparison",
+    response_model=CompareResponse,
+    dependencies=[Depends(get_current_user)]
+    )
 def get_comparison(codes: list[str] = Query(default=[])):
     database_url = os.environ["DATABASE_URL"]
 
