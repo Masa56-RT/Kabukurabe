@@ -29,7 +29,7 @@ from jwt import PyJWKClient
 from utils.token_crypto import encrypt_token
 from utils.cognito import calculate_secret_hash
 from utils.cognito_tokens import verify_cognito_token
-from dependencies.auth import get_current_user
+from dependencies.auth import get_current_user, get_valid_access_token
 
 
 
@@ -580,8 +580,62 @@ def logout(
 @router.post("/api/v1/auth/password/normal", response_model=ChangePasswordResponse)
 def change_password_normal(
     body: ChangePasswordRequestBody,
-    current_user: dict = Depends(get_current_user)
+    access_token: dict = Depends(get_valid_access_token)
 ):
+    
     client = boto3.client("cognito-idp")
-    database_url = os.environ["DATABASE_URL"]
 
+    try:
+        client.change_password(
+            PreviousPassword=body.currentPassword,
+            ProposedPassword=body.newPassword,
+            AccessToken=access_token["access_token"]
+        )
+
+        return {
+            "status": "succeeded"
+        }
+
+    except client.exceptions.InvalidPasswordException:
+        raise HTTPException(
+            status_code=400,
+            detail="パスワードが設定条件を満たしていません。"
+        )
+
+    except (
+        client.exceptions.NotAuthorizedException,
+        client.exceptions.UserNotFoundException,
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="現在のパスワードが正しくないか、認証情報が無効です。",
+        )  
+
+    except client.exceptions.TooManyRequestsException:
+        raise HTTPException(
+            status_code=429,
+            detail="リクエストが集中しています。時間をおいて再度お試しください。",
+        )
+
+    except (ConnectTimeoutError, ReadTimeoutError):
+        raise HTTPException(
+            status_code=504,
+            detail="Cognitoへの接続がタイムアウトしました。",
+        )
+
+    except EndpointConnectionError:
+        raise HTTPException(
+            status_code=503,
+            detail="Cognitoに接続できませんでした。",
+        )
+
+    except ClientError as error:
+        logger.error(
+            "パスワード変更でCognitoエラーが発生しました。code=%s",
+            error.response["Error"]["Code"],
+        )
+        raise HTTPException(
+            status_code=502,
+            detail="認証処理に失敗しました。",
+        )
+            

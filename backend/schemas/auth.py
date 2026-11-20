@@ -28,5 +28,5 @@ class ChangePasswordResponse(BaseModel):
 
 
 class ChangePasswordRequestBody(BaseModel):
-    currentPassword: str
-    newPassword: str
+    currentPassword: str = Field(min_length=1)
+    newPassword: str = Field(min_length=1)
