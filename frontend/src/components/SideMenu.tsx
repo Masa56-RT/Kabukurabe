@@ -79,7 +79,7 @@ function SideMenu() {
   return (
     <>
       <div className="pb-10">
-        <img src={logo} alt="株くらべ"/>
+        <img src={logo} alt="株くらべ" />
       </div>
       <div className="flex flex-col flex-1 justify-between">
         <ul>
@@ -140,8 +140,26 @@ function SideMenu() {
           </li>
         </ul>
         <ul>
-          <li className="px-2 py-1 text-xl">パスワード変更</li>
-          <li className="px-2 py-1 text-xl">ユーザー名変更</li>
+          <li>
+            <NavLink
+              to={"/password/change"}
+              className={({ isActive }) =>
+                `block px-2 py-1 text-xl ${isActive ? "bg-textbg" : ""}`
+              }
+            >
+              パスワード変更
+            </NavLink>
+          </li>
+          <li>
+            <NavLink
+              to={"/admin/users"}
+              className={({ isActive }) =>
+                `block px-2 py-1 text-xl ${isActive ? "bg-textbg" : ""}`
+              }
+            >
+              ユーザー名変更
+            </NavLink>
+          </li>
           <li>
             <button
               type="button"
