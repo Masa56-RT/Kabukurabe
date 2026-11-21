@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { authenticatedAPI } from "../lib/api";
 
@@ -17,6 +17,7 @@ function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -70,6 +71,13 @@ function Login() {
   return (
     <section className="flex w-full items-center justify-center p-8">
       <div className="w-full max-w-md">
+        {searchParams.get("reason") === "login_required" && (
+          <p role="status" className="mb-8 text-center text-red-600">
+            ログインが必要です。
+            <br />
+            セッションの有効期限が切れた可能性があります。
+          </p>
+        )}
         <h1 className="text-center mb-20 text-3xl">ログイン</h1>
         <form className="flex flex-col gap-14" onSubmit={handleSubmit}>
           <div>

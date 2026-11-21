@@ -15,6 +15,7 @@ import UserCreate from "./pages/UserCreate";
 import Login from "./pages/Login";
 import PasswordChange from "./pages/PasswordChange";
 import PublicLayout from "./layouts/PublicLayout";
+import { requireLogin } from "./loaders/auth";
 
 // routerは再レンダリングで作り直さないよう関数の外へ置く
 const router = createBrowserRouter(
@@ -28,7 +29,10 @@ const router = createBrowserRouter(
         />
       </Route>
       <Route path="/" element={<Navigate to="/ranking" replace />} />
-      <Route element={<AuthenticatedLayout />}>
+      <Route
+        element={<AuthenticatedLayout />}
+        loader={requireLogin}
+      >
         <Route path="ranking" element={<Ranking />} />
         <Route path="scatter" element={<Scatter />} />
         <Route path="compare" element={<Compare />} />
