@@ -1,12 +1,17 @@
 import os
 
 import psycopg
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from schemas.scatter import ScatterResponse
+from dependencies.auth import get_current_user
 
 router = APIRouter()
 
-@router.get("/api/v1/scatter", response_model=ScatterResponse,)
+@router.get(
+    "/api/v1/scatter", 
+    response_model=ScatterResponse,
+    dependencies=[Depends(get_current_user)]
+)
 def get_scatter():
     database_url = os.environ["DATABASE_URL"]
 

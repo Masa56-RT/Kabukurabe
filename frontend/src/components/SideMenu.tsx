@@ -10,7 +10,11 @@ import { CompareContext } from "../contexts/CompareContext";
 import logo from "../assets/kabukurabe_logotitle.png";
 import { authenticatedAPI } from "../lib/api";
 
-function SideMenu() {
+type SideMenuProps = {
+  role: "admin" | "general";
+};
+
+function SideMenu({ role }: SideMenuProps) {
   const compareContext = useContext(CompareContext);
   const [, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -140,6 +144,21 @@ function SideMenu() {
           </li>
         </ul>
         <ul>
+          {role === "admin" && (
+            <>
+              <li>データインポート</li>
+              <li>
+                <NavLink
+                  to="/admin/users"
+                  className={({ isActive }) =>
+                    `block px-2 py-1 text-xl ${isActive ? "bg-textbg" : ""}`
+                  }
+                >
+                  ユーザー登録
+                </NavLink>
+              </li>
+            </>
+          )}
           <li>
             <NavLink
               to={"/password/change"}
@@ -150,16 +169,7 @@ function SideMenu() {
               パスワード変更
             </NavLink>
           </li>
-          <li>
-            <NavLink
-              to={"/admin/users"}
-              className={({ isActive }) =>
-                `block px-2 py-1 text-xl ${isActive ? "bg-textbg" : ""}`
-              }
-            >
-              ユーザー名変更
-            </NavLink>
-          </li>
+          <li>ユーザー名変更</li>
           <li>
             <button
               type="button"

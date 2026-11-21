@@ -323,7 +323,7 @@ def login(body: LoginRequestBody, res: Response):
 def change_password_initial(
     body: ChangeInitialPasswordRequestBody,
     res: Response,
-    auth_challenge_id: str | None = Cookie(default=None), 
+    auth_challenge_id: str | None = Cookie(default=None),
     ):
     if auth_challenge_id is None:
         raise HTTPException(

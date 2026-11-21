@@ -15,6 +15,8 @@ import UserCreate from "./pages/UserCreate";
 import Login from "./pages/Login";
 import PasswordChange from "./pages/PasswordChange";
 import PublicLayout from "./layouts/PublicLayout";
+import { requireLogin, requireAdmin } from "./loaders/auth";
+import RouteError from "./pages/RouteError";
 
 // routerは再レンダリングで作り直さないよう関数の外へ置く
 const router = createBrowserRouter(
@@ -28,13 +30,22 @@ const router = createBrowserRouter(
         />
       </Route>
       <Route path="/" element={<Navigate to="/ranking" replace />} />
-      <Route element={<AuthenticatedLayout />}>
+      <Route
+        element={<AuthenticatedLayout />}
+        loader={requireLogin}
+        errorElement={<RouteError />}
+      >
         <Route path="ranking" element={<Ranking />} />
         <Route path="scatter" element={<Scatter />} />
         <Route path="compare" element={<Compare />} />
         <Route path="financials" element={<Financials />} />
         <Route path="financials/:code" element={<Financials />} />
-        <Route path="admin/users" element={<UserCreate />} />
+        <Route
+          path="admin/users"
+          element={<UserCreate />}
+          loader={requireAdmin}
+          errorElement={<RouteError />}
+        />
         <Route
           path="password/change"
           element={<PasswordChange mode="normal" />}

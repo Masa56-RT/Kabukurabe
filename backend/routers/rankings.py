@@ -4,12 +4,17 @@ from typing import Literal
 
 import psycopg
 from psycopg import sql
-from fastapi import APIRouter, HTTPException, Query
-from schemas.rankings import RankingItem, RankingResponse
+from fastapi import APIRouter, HTTPException, Query, Depends
+from schemas.rankings import RankingResponse
+from dependencies.auth import get_current_user
 
 router = APIRouter()
 
-@router.get("/api/v1/rankings", response_model=RankingResponse,)
+@router.get(
+    "/api/v1/rankings", 
+    response_model=RankingResponse,
+    dependencies=[Depends(get_current_user)]
+)
 def get_rankings(sort: Literal[
                     "total_score",
                     "profitability_score",
