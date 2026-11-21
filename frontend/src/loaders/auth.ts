@@ -14,3 +14,13 @@ export async function requireLogin() {
 
   return data;
 }
+
+export async function requireAdmin() {
+  const user = await requireLogin();
+
+  if (user.role !== "admin") {
+    throw new Response("Forbidden", { status: 403 });
+  }
+
+  return user;
+}
