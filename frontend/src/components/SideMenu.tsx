@@ -169,7 +169,16 @@ function SideMenu({ role }: SideMenuProps) {
               パスワード変更
             </NavLink>
           </li>
-          <li>ユーザー名変更</li>
+          <li>
+            <NavLink
+              to={"/profile"}
+              className={({ isActive }) =>
+                `block px-2 py-1 text-xl ${isActive ? "bg-textbg" : ""}`
+              }
+            >
+              ユーザー名変更
+            </NavLink>
+          </li>
           <li>
             <button
               type="button"
