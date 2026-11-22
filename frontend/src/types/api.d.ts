@@ -120,7 +120,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change User Name */
+        patch: operations["change_user_name_api_v1_me_patch"];
         trace?: never;
     };
     "/api/v1/auth/login": {
@@ -191,57 +192,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/hello": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Hello */
-        get: operations["hello_api_hello_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/companies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Companies */
-        get: operations["get_companies_api_companies_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/db-ssl-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Db Ssl Check */
-        get: operations["db_ssl_check_api_db_ssl_check_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -273,6 +223,23 @@ export interface components {
              * @constant
              */
             status: "succeeded";
+        };
+        /** ChangeUserNameRequestBody */
+        ChangeUserNameRequestBody: {
+            /** Username */
+            userName: string;
+        };
+        /** ChangeUserNameResponse */
+        ChangeUserNameResponse: {
+            /** Id */
+            id: number;
+            /** Username */
+            userName: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "general";
         };
         /** CompaniesSearchItem */
         CompaniesSearchItem: {
@@ -520,7 +487,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -549,7 +518,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -562,6 +533,15 @@ export interface operations {
                     "application/json": components["schemas"]["ScatterResponse"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_comparison_api_v1_comparison_get: {
@@ -571,7 +551,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -602,7 +584,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -635,7 +619,9 @@ export interface operations {
             path: {
                 code: string;
             };
-            cookie?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -712,6 +698,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentUserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_user_name_api_v1_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeUserNameRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeUserNameResponse"];
                 };
             };
             /** @description Validation Error */
@@ -855,66 +876,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    hello_api_hello_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    get_companies_api_companies_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    db_ssl_check_api_db_ssl_check_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };

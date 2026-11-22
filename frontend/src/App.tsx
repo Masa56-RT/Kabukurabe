@@ -17,6 +17,7 @@ import PasswordChange from "./pages/PasswordChange";
 import PublicLayout from "./layouts/PublicLayout";
 import { requireLogin, requireAdmin } from "./loaders/auth";
 import RouteError from "./pages/RouteError";
+import UserNameChange from "./pages/UserNameChange";
 
 // routerは再レンダリングで作り直さないよう関数の外へ置く
 const router = createBrowserRouter(
@@ -50,6 +51,7 @@ const router = createBrowserRouter(
           path="password/change"
           element={<PasswordChange mode="normal" />}
         />
+        <Route path="profile" element={<UserNameChange />} />
       </Route>
     </>,
   ),

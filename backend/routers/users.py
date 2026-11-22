@@ -1,7 +1,13 @@
 import os
 import logging
 from fastapi import APIRouter, HTTPException, Depends
-from schemas.users import CreateUserResponse, CreateUserRequestBody, CurrentUserResponse
+from schemas.users import (
+    CreateUserResponse, 
+    CreateUserRequestBody, 
+    CurrentUserResponse,
+    ChangeUserNameRequestBody,
+    ChangeUserNameResponse
+)
 import psycopg
 import boto3
 from botocore.exceptions import (
@@ -123,3 +129,46 @@ def get_me(
     current_user: dict = Depends(get_current_user)
 ):
     return current_user
+
+
+@router.patch("/api/v1/me", response_model=ChangeUserNameResponse)
+def change_user_name(
+    body: ChangeUserNameRequestBody,
+    current_user: dict = Depends(get_current_user)
+):
+    user_name = body.userName.strip()
+    if user_name == "":
+        raise HTTPException(
+            status_code=400,
+            detail="ユーザー名を入力してください。"
+        )
+    
+    database_url = os.environ["DATABASE_URL"]
+
+    try:
+        with psycopg.connect(database_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    UPDATE public.users SET user_name = %s
+                    WHERE id = %s RETURNING id, user_name, role;
+                """, (user_name, current_user["id"]))
+                row = cur.fetchone()
+
+                if row is None:
+                    raise HTTPException(
+                        status_code=404,
+                        detail="対象のユーザーが見つかりません。"
+                    )
+
+    except psycopg.Error:
+        logger.exception("ユーザー名の更新に失敗しました。")
+        raise HTTPException(
+            status_code=500,
+            detail="ユーザー名の変更に失敗しました。"
+        )
+
+    return {
+        "id": row[0],
+        "userName": row[1],
+        "role": row[2]
+    }
