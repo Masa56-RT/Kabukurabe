@@ -69,7 +69,7 @@ jobs:
 
     permissions:
       contents: read
-      pull_request: read
+      pull-request: read
 
     steps:
       - name: Checkout repository
