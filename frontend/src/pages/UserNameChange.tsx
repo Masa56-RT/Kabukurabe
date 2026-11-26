@@ -1,5 +1,6 @@
 import { useState, useEffect, type SubmitEvent } from "react";
 import { authenticatedAPI } from "../lib/api";
+import { getErrorMessage } from "../utils/error";
 
 function UserNameChange() {
   const [formData, setFormData] = useState("");
@@ -33,9 +34,10 @@ function UserNameChange() {
       } catch (e: unknown) {
         if (!isCancelled) {
           setLoadError(
-            e instanceof Error
-              ? e.message
-              : "ユーザー名の取得で予期せぬエラーが発生しました。",
+            getErrorMessage(
+              e,
+              "ユーザー名の取得で予期せぬエラーが発生しました。",
+            ),
           );
         }
       } finally {
@@ -83,9 +85,7 @@ function UserNameChange() {
         setFormData("");
       } catch (e: unknown) {
         setSubmitError(
-          e instanceof Error
-            ? e.message
-            : "ユーザー名変更で予期せぬエラーが発生しました。",
+          getErrorMessage(e, "ユーザー名変更で予期せぬエラーが発生しました。"),
         );
       } finally {
         setIsSubmitting(false);
