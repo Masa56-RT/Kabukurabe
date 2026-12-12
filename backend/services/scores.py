@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from typing import TypedDict
 from schemas.scores import ScoreInput, CompanyScores
 
@@ -157,3 +157,16 @@ def calculate_company_scores(
         )
 
     return results
+
+
+def round_score_for_storage(score: Decimal) -> Decimal:
+    if not score.is_finite():
+        raise ValueError("スコアは有限の数値である必要があります。")
+
+    if not Decimal("0") <= score <= Decimal("100"):
+        raise ValueError("スコアは0〜100の範囲である必要があります。")
+
+    return score.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP,
+    )
