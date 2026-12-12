@@ -4,6 +4,7 @@ from schemas.imports import (
     ImportMarketData,
 )
 from datetime import date, timedelta, timezone
+from schemas.scores import ScoreInput
 
 JST = timezone(timedelta(hours=9))
 
@@ -49,3 +50,42 @@ def select_latest_financials(
             latest_by_code[financial.code] = financial
 
     return list(latest_by_code.values())
+
+
+def build_score_inputs(
+    financials: list[ImportFinancial],
+    market_data: list[ImportMarketData],
+) -> list[ScoreInput]:
+    if not market_data:
+        raise ValueError("市場データがありません。")
+
+    as_of_date = market_data[0].as_of_date
+    latest_financials = select_latest_financials(financials, as_of_date)
+
+    financials_by_code = {
+        financial.code: financial
+        for financial in latest_financials
+    }
+
+    results: list[ScoreInput] = []
+
+    for market in market_data:
+        financial = financials_by_code.get(market.code)
+
+        if financial is None:
+            continue
+
+        results.append(
+            ScoreInput(
+                code=market.code,
+                roe=financial.roe,
+                operating_margin=financial.operating_margin,
+                revenue_growth_rate=financial.revenue_growth_rate,
+                operating_profit_growth_rate=financial.operating_profit_growth_rate,
+                equity_ratio=financial.equity_ratio,
+                per=market.per,
+                pbr=market.pbr,
+            )
+        )
+
+    return results
