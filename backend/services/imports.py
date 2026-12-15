@@ -2,6 +2,7 @@ from datetime import date, timedelta, timezone, datetime
 import psycopg
 from pydantic import ValidationError
 import json
+import logging
 
 from schemas.imports import (
     ImportCompany,
@@ -18,11 +19,15 @@ from services.scores import (
 )
 from adapters import imports as import_adapter
 
+
 class ImportInProgressError(Exception):
     pass
 
 
 JST = timezone(timedelta(hours=9))
+
+
+logger = logging.getLogger(__name__)
 
 
 def validate_company_references(
@@ -277,3 +282,76 @@ def parse_import_files(
         market_data=market_data,
         file_results=file_results,
     )
+
+
+def run_import(
+    database_url: str,
+    imported_by: int,
+    companies_content: bytes,
+    financials_content: bytes,
+    market_content: bytes,
+) -> int:
+    run_id = import_repository.create_import_run(
+        database_url, imported_by
+    )
+
+    file_results: dict[str, object] = {}
+    as_of_date: date | None = None
+
+    try:
+        parsed = parse_import_files(
+            companies_content,
+            financials_content,
+            market_content,
+        )
+
+        file_results = {
+            name: result.model_dump(mode="json")
+            for name, result in parsed.file_results.items()
+        }
+
+        if parsed.market_data is not None:
+            as_of_date = parsed.market_data[0].as_of_date
+
+        if (
+            parsed.companies is None
+            or parsed.financials is None
+            or parsed.market_data is None
+        ):
+            raise ValueError(
+                "ファイルの検証に失敗しました。ファイル別の結果を確認してください。"
+            )
+
+        save_import_data(
+            database_url=database_url,
+            run_id=run_id,
+            companies=parsed.companies,
+            financials=parsed.financials,
+            market_data=parsed.market_data,
+            file_results=file_results,
+        )
+
+    except Exception as error:
+        if isinstance(error, (ImportInProgressError, ValueError)):
+            error_message = str(error)
+        else:
+            error_message = "データインポート処理に失敗しました。"
+
+        try:
+            import_repository.fail_import_run(
+                database_url=database_url,
+                run_id=run_id,
+                file_results=file_results,
+                error_message=error_message,
+                as_of_date=as_of_date,
+            )
+        except Exception as history_error:
+            logger.error(
+                "失敗履歴を保存できませんでした。run_id=%s error_type=%s",
+                run_id,
+                type(history_error).__name__,
+            )
+
+        raise
+
+    return run_id

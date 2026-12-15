@@ -45,3 +45,8 @@ class ImportParseResult(BaseModel):
     financials: list[ImportFinancial] | None
     market_data: list[ImportMarketData] | None
     file_results: dict[str, FileValidationResult]
+
+
+class ImportResponse(BaseModel):
+    status: Literal["succeeded"]
+    runId: int
