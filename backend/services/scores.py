@@ -170,3 +170,29 @@ def round_score_for_storage(score: Decimal) -> Decimal:
         Decimal("0.01"),
         rounding=ROUND_HALF_UP,
     )
+
+
+def prepare_scores_for_storage(
+    scores: list[CompanyScores],
+) -> list[CompanyScores]:
+    return [
+        CompanyScores(
+            code=score.code,
+            profitability_score=round_score_for_storage(
+                score.profitability_score
+            ),
+            growth_score=round_score_for_storage(
+                score.growth_score
+            ),
+            safety_score=round_score_for_storage(
+                score.safety_score
+            ),
+            valuation_score=round_score_for_storage(
+                score.valuation_score
+            ),
+            total_score=round_score_for_storage(
+                score.total_score
+            ),
+        )
+        for score in scores
+    ]

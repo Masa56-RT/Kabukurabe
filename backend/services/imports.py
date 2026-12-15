@@ -1,10 +1,26 @@
+from datetime import date, timedelta, timezone, datetime
+import psycopg
+from pydantic import ValidationError
+import json
+
 from schemas.imports import (
     ImportCompany,
     ImportFinancial,
     ImportMarketData,
+    FileValidationResult,
+    ImportParseResult,
 )
-from datetime import date, timedelta, timezone
 from schemas.scores import ScoreInput
+from repositories import imports as import_repository
+from services.scores import (
+    calculate_company_scores,
+    prepare_scores_for_storage,
+)
+from adapters import imports as import_adapter
+
+class ImportInProgressError(Exception):
+    pass
+
 
 JST = timezone(timedelta(hours=9))
 
@@ -89,3 +105,175 @@ def build_score_inputs(
         )
 
     return results
+
+
+def save_import_data(
+    database_url: str,
+    run_id: int,
+    companies: list[ImportCompany],
+    financials: list[ImportFinancial],
+    market_data: list[ImportMarketData],
+    file_results: dict[str, object],
+) -> int:
+    if not market_data:
+        raise ValueError("市場データがありません。")
+
+    as_of_date = market_data[0].as_of_date
+
+    with psycopg.connect(database_url) as conn:
+        # 同時更新を防ぐ
+        if not import_repository.try_acquire_import_lock(conn):
+            raise ImportInProgressError(
+                "別のインポートを実行中です。完了後に再実行してください。"
+            )
+
+        # 保存済みより古い基準日は拒否する
+        saved_date = import_repository.get_market_as_of_date(conn)
+
+        if saved_date is not None and as_of_date < saved_date:
+            raise ValueError(
+                "保存済み市場データより古い基準日は取り込めません。"
+            )
+
+        # 更新前に、参照する企業が存在するか確認する
+        company_ids = import_repository.get_company_ids(conn)
+
+        validate_company_references(
+            companies,
+            financials,
+            market_data,
+            set(company_ids),
+        )
+
+        # 企業を更新し、新規企業も含むID一覧を取得する
+        import_repository.upsert_companies(conn, companies)
+        company_ids = import_repository.get_company_ids(conn)
+
+        import_repository.upsert_financials(
+            conn, financials, company_ids
+        )
+        import_repository.replace_market_data(
+            conn, market_data, company_ids
+        )
+
+        # 更新後のDBから計算対象を組み立てる
+        saved_financials = import_repository.get_financials_for_scoring(conn)
+        saved_market_data = import_repository.get_market_data_for_scoring(conn)
+
+        score_inputs = build_score_inputs(
+            saved_financials, saved_market_data
+        )
+
+        if not score_inputs:
+            raise ValueError(
+                "評価対象企業がありません。企業の対応とデータの基準日を確認してください。"
+            )
+
+        calculated_at = datetime.now(timezone.utc)
+        scores = calculate_company_scores(score_inputs)
+        storage_scores = prepare_scores_for_storage(scores)
+
+        import_repository.replace_scores(
+            conn, storage_scores, company_ids, calculated_at
+        )
+
+        import_repository.succeed_import_run(
+            conn, run_id, file_results, as_of_date
+        )
+
+    return len(storage_scores)
+
+
+def format_validation_errors(
+    error: ValidationError,
+) -> list[str]:
+    messages: list[str] = []
+
+    for detail in error.errors(
+        include_url=False,
+        include_context=False,
+        include_input=False,
+    ):
+        location = ".".join(
+            str(part) for part in detail["loc"]
+        )
+
+        if not location:
+            location = "file"
+
+        messages.append(
+            f"{location}: {detail['msg']}"
+        )
+
+    return messages
+
+
+def build_file_error_result(
+    error: ValueError,
+) -> FileValidationResult:
+    if isinstance(error, ValidationError):
+        messages = format_validation_errors(error)
+    else:
+        messages = ["JSON形式または文字コードを確認してください。"]
+
+    return FileValidationResult(
+        status="invalid",
+        errors=messages,
+    )
+
+
+def parse_import_files(
+    companies_content: bytes,
+    financials_content: bytes,
+    market_content: bytes,
+) -> ImportParseResult:
+    companies: list[ImportCompany] | None = None
+    financials: list[ImportFinancial] | None = None
+    market_data: list[ImportMarketData] | None = None
+    file_results: dict[str, FileValidationResult] = {}
+
+    try:
+        companies = import_adapter.parse_companies(companies_content)
+        file_results["companies"] = FileValidationResult(
+            status="valid",
+            count=len(companies),
+        )
+    except (
+        ValidationError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    ) as error:
+        file_results["companies"] = build_file_error_result(error)
+
+    try:
+        financials = import_adapter.parse_financials(financials_content)
+        file_results["financials"] = FileValidationResult(
+            status="valid",
+            count=len(financials),
+        )
+    except (
+        ValidationError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    ) as error:
+        file_results["financials"] = build_file_error_result(error)
+
+    try:
+        market_data = import_adapter.parse_market_data(market_content)
+        file_results["market_data"] = FileValidationResult(
+            status="valid",
+            count=len(market_data),
+        )
+    except (
+        ValidationError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    ) as error:
+        file_results["market_data"] = build_file_error_result(error)
+
+    return ImportParseResult(
+        companies=companies,
+        financials=financials,
+        market_data=market_data,
+        file_results=file_results,
+    )

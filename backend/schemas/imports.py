@@ -1,7 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ImportCompany(BaseModel):
@@ -31,3 +32,16 @@ class ImportMarketData(BaseModel):
     market_cap: int
     per: Decimal | None
     pbr: Decimal | None
+
+
+class FileValidationResult(BaseModel):
+    status: Literal["valid", "invalid"]
+    count: int | None = Field(default=None, ge=0)
+    errors: list[str] = Field(default_factory=list)
+
+
+class ImportParseResult(BaseModel):
+    companies: list[ImportCompany] | None
+    financials: list[ImportFinancial] | None
+    market_data: list[ImportMarketData] | None
+    file_results: dict[str, FileValidationResult]
