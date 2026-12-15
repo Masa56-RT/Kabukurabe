@@ -5,3 +5,4 @@ pydantic[email]
 boto3
 PyJWT[crypto]
 cryptography
+python-multipart==0.0.34
