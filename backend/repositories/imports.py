@@ -427,6 +427,9 @@ def get_latest_import_run(
     if row is None:
         return None
 
+    file_results = dict(row["file_results"])
+    file_results["marketData"] = file_results.pop("market_data")
+
     return ImportRunResult(
         id=row["id"],
         importedBy={
@@ -437,6 +440,6 @@ def get_latest_import_run(
         completedAt=row["completed_at"],
         status=row["status"],
         asOfDate=row["as_of_date"],
-        fileResults=row["file_results"],
+        fileResults=file_results,
         errorMessage=row["error_message"],
     )
