@@ -3,10 +3,12 @@ import os
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import ValidationError
+import psycopg
 
 from dependencies.auth import require_admin
-from schemas.imports import ImportResponse
+from schemas.imports import ImportResponse, LatestImportRunResponse
 from services.imports import ImportInProgressError, run_import
+from repositories.imports import get_latest_import_run
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -73,3 +75,28 @@ def import_data(
         "status": "succeeded",
         "runId": run_id,
     }
+
+
+@router.get(
+    "/api/v1/imports/latest",
+    response_model=LatestImportRunResponse,
+    dependencies=[Depends(require_admin)],
+)
+def get_latest_import_result():
+    try:
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            latest = get_latest_import_run(conn)
+    except psycopg.Error as error:
+        logger.exception("インポート履歴の取得に失敗しました。")
+        raise HTTPException(
+            status_code=500,
+            detail="インポート履歴を取得できませんでした。",
+        ) from error
+    except ValidationError as error:
+        logger.exception("インポート履歴のデータ検証に失敗しました。")
+        raise HTTPException(
+            status_code=500,
+            detail="インポート履歴を取得できませんでした。",
+        ) from error
+
+    return {"import": latest}
