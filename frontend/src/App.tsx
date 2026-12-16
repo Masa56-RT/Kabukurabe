@@ -18,6 +18,7 @@ import PublicLayout from "./layouts/PublicLayout";
 import { requireLogin, requireAdmin } from "./loaders/auth";
 import RouteError from "./pages/RouteError";
 import UserNameChange from "./pages/UserNameChange";
+import DataImport from "./pages/DataImport";
 
 // routerは再レンダリングで作り直さないよう関数の外へ置く
 const router = createBrowserRouter(
@@ -52,6 +53,12 @@ const router = createBrowserRouter(
           element={<PasswordChange mode="normal" />}
         />
         <Route path="profile" element={<UserNameChange />} />
+        <Route
+          path="admin/import"
+          element={<DataImport />}
+          loader={requireAdmin}
+          errorElement={<RouteError />}
+        />
       </Route>
     </>,
   ),

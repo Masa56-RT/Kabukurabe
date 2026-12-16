@@ -146,7 +146,16 @@ function SideMenu({ role }: SideMenuProps) {
         <ul>
           {role === "admin" && (
             <>
-              <li>データインポート</li>
+              <li>
+                <NavLink
+                  to="admin/import"
+                  className={({ isActive }) =>
+                    `block px-2 py-1 text-xl ${isActive ? "bg-textbg" : ""}`
+                  }
+                >
+                  データインポート
+                </NavLink>
+              </li>
               <li>
                 <NavLink
                   to="/admin/users"
