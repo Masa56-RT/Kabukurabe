@@ -8,6 +8,7 @@ from schemas.imports import (
     ImportCompany,
     ImportFinancial,
     ImportMarketData,
+    ImportRunResult
 )
 from schemas.scores import CompanyScores
 
@@ -396,3 +397,46 @@ def replace_scores(
             """,
             parameters,
         )
+
+
+def get_latest_import_run(
+    conn: psycopg.Connection,
+) -> ImportRunResult | None:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            """
+            SELECT
+                r.id,
+                r.imported_by,
+                u.user_name,
+                r.started_at,
+                r.completed_at,
+                r.status,
+                r.as_of_date,
+                r.file_results,
+                r.error_message
+            FROM public.import_runs AS r
+            INNER JOIN public.users AS u
+                ON u.id = r.imported_by
+            ORDER BY r.started_at DESC, r.id DESC
+            LIMIT 1;
+            """
+        )
+        row = cur.fetchone()
+
+    if row is None:
+        return None
+
+    return ImportRunResult(
+        id=row["id"],
+        importedBy={
+            "id": row["imported_by"],
+            "userName": row["user_name"],
+        },
+        startedAt=row["started_at"],
+        completedAt=row["completed_at"],
+        status=row["status"],
+        asOfDate=row["as_of_date"],
+        fileResults=row["file_results"],
+        errorMessage=row["error_message"],
+    )

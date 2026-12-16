@@ -50,3 +50,21 @@ class ImportParseResult(BaseModel):
 class ImportResponse(BaseModel):
     status: Literal["succeeded"]
     runId: int
+
+
+class ImportRunUser(BaseModel):
+    id: int
+    userName: str
+
+class ImportRunResult(BaseModel):
+    id: int
+    importedBy: ImportRunUser
+    startedAt: datetime
+    completedAt: datetime | None
+    status: Literal["running", "succeeded", "failed"]
+    asOfDate: date | None
+    fileResults: dict[str, FileValidationResult]
+    errorMessage: str | None
+
+class LatestImportRunResponse(BaseModel):
+    import_result: ImportRunResult | None = Field(alias="import")
