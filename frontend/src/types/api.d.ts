@@ -192,10 +192,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Data */
+        post: operations["import_data_api_v1_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Latest Import Result */
+        get: operations["get_latest_import_result_api_v1_imports_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_import_data_api_v1_imports_post */
+        Body_import_data_api_v1_imports_post: {
+            /**
+             * Companies File
+             * Format: binary
+             */
+            companies_file: string;
+            /**
+             * Financials File
+             * Format: binary
+             */
+            financials_file: string;
+            /**
+             * Market Data File
+             * Format: binary
+             */
+            market_data_file: string;
+        };
         /** ChangeInitialPasswordRequestBody */
         ChangeInitialPasswordRequestBody: {
             /** Password */
@@ -363,10 +415,69 @@ export interface components {
             /** Username */
             userName: string;
         };
+        /** FileValidationResult */
+        FileValidationResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "valid" | "invalid";
+            /** Count */
+            count?: number | null;
+            /** Errors */
+            errors?: string[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImportResponse */
+        ImportResponse: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "succeeded";
+            /** Runid */
+            runId: number;
+        };
+        /** ImportRunResult */
+        ImportRunResult: {
+            /** Id */
+            id: number;
+            importedBy: components["schemas"]["ImportRunUser"];
+            /**
+             * Startedat
+             * Format: date-time
+             */
+            startedAt: string;
+            /** Completedat */
+            completedAt: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
+            /** Asofdate */
+            asOfDate: string | null;
+            /** Fileresults */
+            fileResults: {
+                [key: string]: components["schemas"]["FileValidationResult"];
+            };
+            /** Errormessage */
+            errorMessage: string | null;
+        };
+        /** ImportRunUser */
+        ImportRunUser: {
+            /** Id */
+            id: number;
+            /** Username */
+            userName: string;
+        };
+        /** LatestImportRunResponse */
+        LatestImportRunResponse: {
+            import: components["schemas"]["ImportRunResult"] | null;
         };
         /** LoginRequestBody */
         LoginRequestBody: {
@@ -867,6 +978,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangePasswordResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_data_api_v1_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_data_api_v1_imports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_latest_import_result_api_v1_imports_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session_id?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LatestImportRunResponse"];
                 };
             };
             /** @description Validation Error */
