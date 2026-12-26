@@ -37,6 +37,14 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+cookie_secure_value = os.environ["COOKIE_SECURE_ATTRIBUTE"].strip().lower()
+
+if cookie_secure_value not in {"true", "false"}:
+    raise ValueError("COOKIE_SECURE_ATTRIBUTE は True または False を指定してください。")
+
+COOKIE_SECURE = cookie_secure_value == "true"
+
+
 @router.post("/api/v1/auth/login", response_model=LoginResponse)
 def login(body: LoginRequestBody, res: Response):
     client = boto3.client("cognito-idp")
@@ -190,7 +198,7 @@ def login(body: LoginRequestBody, res: Response):
             key="auth_challenge_id",
             value=auth_challenge_id,
             httponly=True,
-            # secure=True,
+            # secure=COOKIE_SECURE,
             samesite="lax",
             max_age=180,
         )
@@ -301,7 +309,7 @@ def login(body: LoginRequestBody, res: Response):
             key="session_id",
             value=session_id,
             httponly=True,
-            secure=False,  # ローカルのHTTP開発用。本番ではTrueにする
+            secure=COOKIE_SECURE,  # ローカルのHTTP開発用。本番ではTrueにする
             samesite="lax",
             expires=session_expires_at,
         )
@@ -483,7 +491,7 @@ def change_password_initial(
                 key="session_id",
                 value=session_id,
                 httponly=True,
-                secure=False,  # ローカルのHTTP開発用。本番ではTrueにする
+                secure=COOKIE_SECURE,  # ローカルのHTTP開発用。本番ではTrueにする
                 samesite="lax",
                 expires=session_expires_at,
             )
