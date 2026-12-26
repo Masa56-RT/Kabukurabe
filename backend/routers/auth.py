@@ -3,8 +3,6 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 import logging
 import secrets
-from functools import lru_cache
-from typing import Literal
 
 import psycopg
 import boto3
@@ -25,11 +23,10 @@ from botocore.exceptions import (
     ClientError,
 )
 import jwt
-from jwt import PyJWKClient
 from utils.token_crypto import encrypt_token
 from utils.cognito import calculate_secret_hash
 from utils.cognito_tokens import verify_cognito_token
-from dependencies.auth import get_current_user, get_valid_access_token
+from dependencies.auth import get_valid_access_token
 
 
 
