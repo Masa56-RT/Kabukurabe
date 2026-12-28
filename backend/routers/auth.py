@@ -195,7 +195,7 @@ def login(body: LoginRequestBody, res: Response):
             key="auth_challenge_id",
             value=auth_challenge_id,
             httponly=True,
-            # secure=COOKIE_SECURE,
+            secure=COOKIE_SECURE,
             samesite="lax",
             max_age=180,
         )
