@@ -6,3 +6,4 @@ boto3
 PyJWT[crypto]
 cryptography
 python-multipart==0.0.34
+mangum==0.22.0
